@@ -18,11 +18,8 @@ type StatCard = {
   title: string;
   value: number;
   icon: LucideIcon;
-  iconBg: string;
-  cardBg: string;
-  borderColor: string;
-  titleColor: string;
-  valueColor: string;
+  color: string;
+  bgColor: string;
   href?: string;
 };
 
@@ -51,41 +48,29 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       title: "Total Arsip Aktif",
       value: stats.totalAktif,
       icon: Archive,
-      iconBg: "bg-primary-500",
-      cardBg: "bg-primary-50",
-      borderColor: "border-primary-100",
-      titleColor: "text-primary-700",
-      valueColor: "text-primary-950",
+      color: "text-primary-500",
+      bgColor: "bg-primary-50",
     },
     {
       title: "Arsip Bulan Ini",
       value: stats.totalBulanIni,
       icon: CalendarCheck,
-      iconBg: "bg-success",
-      cardBg: "bg-success/5",
-      borderColor: "border-success/20",
-      titleColor: "text-success",
-      valueColor: "text-neutral-900",
+      color: "text-emerald-600",
+      bgColor: "bg-emerald-50",
     },
     {
       title: "Lokasi Unik",
       value: stats.lokasiUnikCount,
       icon: MapPin,
-      iconBg: "bg-accent-500",
-      cardBg: "bg-accent-500/5",
-      borderColor: "border-accent-500/20",
-      titleColor: "text-accent-600",
-      valueColor: "text-neutral-900",
+      color: "text-accent-500",
+      bgColor: "bg-accent-500/10",
     },
     {
       title: "Arsip Terhapus",
       value: stats.totalTerhapus,
       icon: Trash2,
-      iconBg: "bg-danger",
-      cardBg: "bg-danger/5",
-      borderColor: "border-danger/20",
-      titleColor: "text-danger",
-      valueColor: "text-neutral-900",
+      color: "text-rose-600",
+      bgColor: "bg-rose-50",
       href: "/arsip/terhapus",
     },
   ];
@@ -93,35 +78,39 @@ export default async function DashboardPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <section>
-        <h1 className="text-2xl font-bold tracking-tight text-neutral-900">Dashboard</h1>
-        <p className="text-neutral-400 text-sm mt-1">Halo, {session?.user?.name}</p>
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900">Dashboard</h1>
+          <p className="text-neutral-500 text-sm mt-1">Selamat datang kembali, <span className="font-semibold text-neutral-700">{session?.user?.name}</span></p>
+        </div>
       </section>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((stat, i) => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {statCards.map((stat) => {
           const content = (
-            <CardContent className="p-6">
-              <div className="flex items-start justify-between mb-4">
-                <p className={`text-sm font-medium ${stat.titleColor}`}>{stat.title}</p>
-                <div className={`p-2.5 rounded-md ${stat.iconBg} shrink-0`}>
-                  <stat.icon className="text-white" size={18} strokeWidth={2} />
+            <CardContent className="p-5">
+              <div className="flex flex-col gap-4">
+                <div className={`w-12 h-12 rounded-2xl ${stat.bgColor} flex items-center justify-center border border-white shadow-sm shrink-0`}>
+                  <stat.icon className={`${stat.color}`} size={24} strokeWidth={2.2} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-neutral-500 tracking-tight">{stat.title}</p>
+                  <h3 className="text-3xl font-black text-neutral-900 mt-0.5 tabular-nums">
+                    {stat.value.toLocaleString('id-ID')}
+                  </h3>
                 </div>
               </div>
-              <h3 className={`text-3xl font-bold tracking-tight ${stat.valueColor}`}>
-                {stat.value}
-              </h3>
             </CardContent>
           );
 
           return (
             <Card
-              key={i}
-              className={`border ${stat.borderColor} ${stat.cardBg} rounded-xl shadow-sm transition-all duration-200 ${
+              key={stat.title}
+              className={`group border-none shadow-sm ring-1 ring-neutral-200/60 bg-white rounded-[24px] transition-all duration-300 ${
                 stat.href
-                  ? "hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
-                  : ""
+                  ? "hover:ring-rose-200 hover:shadow-xl hover:shadow-rose-500/10 cursor-pointer active:scale-95"
+                  : "hover:shadow-lg hover:shadow-neutral-200/50"
               }`}
             >
               {stat.href ? (

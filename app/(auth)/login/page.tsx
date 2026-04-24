@@ -20,49 +20,59 @@ export default function LoginPage() {
   const [isVisible, setIsVisible] = useState(false);
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 p-6 font-sans">
+    <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 p-6 font-sans overflow-hidden">
+      {/* Background Decorative Elements */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute -top-[10%] -right-[10%] w-[50%] h-[50%] rounded-full bg-primary-100/40 blur-[120px]" />
+        <div className="absolute -bottom-[10%] -left-[10%] w-[50%] h-[50%] rounded-full bg-accent-500/5 blur-[120px]" />
+        <div className="absolute inset-0 opacity-[0.03]" 
+             style={{ backgroundImage: `radial-gradient(var(--primary-500) 0.5px, transparent 0.5px)`, backgroundSize: '24px 24px' }} 
+        />
+      </div>
+
       <motion.div 
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
         className="w-full max-w-[420px] z-10"
       >
-        <div className="bg-white border border-neutral-200 rounded-lg p-10 shadow-sm">
-          {/* BAM Branding Header */}
+        <div className="bg-white/80 backdrop-blur-md border border-neutral-200 rounded-2xl p-10 shadow-xl shadow-neutral-200/50">
+          {/* BRI Branding Header */}
           <div className="mb-10 text-center">
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary-500 mb-4 shadow-sm">
-              <ShieldCheck size={20} className="text-white" />
+            <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary-500 mb-4 shadow-lg shadow-primary-500/20">
+              <ShieldCheck size={24} className="text-white" />
             </div>
             
-            <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 mb-1.5">
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900 mb-2">
               BAM Archive
             </h1>
-            <p className="text-neutral-400 text-sm font-normal">
+            <p className="text-neutral-500 text-sm font-normal">
               Sistem Informasi Arsip Berkas Lunas
             </p>
           </div>
 
           <form action={dispatch} className="space-y-6">
             <TextField isRequired>
-              <Label className="text-[13px] font-medium text-neutral-600 mb-2 block px-1">
+              <Label className="text-[13px] font-semibold text-neutral-600 mb-2 block px-1">
                 Username
               </Label>
               <Input
                 name="username"
                 placeholder="Masukkan username"
-                className="h-10 border border-neutral-200 hover:border-primary-500 transition-colors rounded-md text-sm px-4 w-full bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/40"
+                autoComplete="username"
+                className="h-11 border border-neutral-200 hover:border-primary-500 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 transition-all rounded-xl text-sm px-4 w-full bg-white/50 focus:outline-none"
               />
             </TextField>
 
             <TextField isRequired>
               <div className="flex justify-between items-center mb-2 px-1">
-                <Label className="text-[13px] font-medium text-neutral-600">
+                <Label className="text-[13px] font-semibold text-neutral-600">
                   Password
                 </Label>
                 <button
                   type="button"
                   onClick={() => setIsVisible(!isVisible)}
-                  className="text-[13px] font-medium text-accent-500 hover:text-accent-600 transition-colors"
+                  className="text-[13px] font-medium text-primary-600 hover:text-primary-700 transition-colors"
                 >
                   {isVisible ? "Sembunyikan" : "Tampilkan"}
                 </button>
@@ -71,31 +81,36 @@ export default function LoginPage() {
                 name="password"
                 placeholder="••••••••••••"
                 type={isVisible ? "text" : "password"}
-                className="h-10 border border-neutral-200 hover:border-primary-500 transition-colors rounded-md text-sm px-4 w-full bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/40"
+                autoComplete="current-password"
+                className="h-11 border border-neutral-200 hover:border-primary-500 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 transition-all rounded-xl text-sm px-4 w-full bg-white/50 focus:outline-none"
               />
             </TextField>
 
             {errorMessage && (
-              <div className="rounded-md bg-danger/10 p-3.5 border border-danger/20">
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="rounded-xl bg-danger/5 p-4 border border-danger/20"
+              >
                 <p className="text-[13px] font-medium text-danger flex items-center gap-2">
                   <Lock size={14} /> {errorMessage}
                 </p>
-              </div>
+              </motion.div>
             )}
 
             <Button
               type="submit"
               isDisabled={isPending}
-              className="h-10 w-full bg-primary-500 text-white font-medium text-sm rounded-md hover:bg-primary-600 transition-colors flex items-center justify-center gap-2"
+              className="h-11 w-full bg-primary-500 text-white font-bold text-sm rounded-xl hover:bg-primary-600 shadow-lg shadow-primary-500/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
             >
-              {isPending && <Spinner size="sm" className="text-white" />}
-              Masuk
+              {isPending && <Spinner size="sm" color="white" />}
+              Masuk ke Dashboard
             </Button>
           </form>
 
           <div className="mt-12 text-center">
-            <p className="text-xs text-neutral-400">
-              &copy; {new Date().getFullYear()} Bank Artha Mulia.
+            <p className="text-[11px] font-medium text-neutral-400 uppercase tracking-widest">
+              &copy; {new Date().getFullYear()} PT. BANK ARTHA MULIA TBK.
             </p>
           </div>
         </div>

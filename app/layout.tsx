@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Sistem Pengarsipan Berkas",
-  description: "Sistem pengarsipan berkas lunas Bank Artha Mulia",
+  description: "Sistem pengarsipan berkas lunas PT Bank Rakyat Indonesia (Persero) Tbk",
 };
 
 export default function RootLayout({

@@ -1,6 +1,20 @@
 "use client";
 
-import { Button, TextField, Input, Tooltip, Modal, useOverlayState } from "@heroui/react";
+import { 
+  Button, 
+  TextField, 
+  Input, 
+  Tooltip, 
+  ModalRoot, 
+  ModalBackdrop, 
+  ModalContainer, 
+  ModalDialog, 
+  ModalHeader, 
+  ModalHeading, 
+  ModalBody, 
+  ModalFooter,
+  useOverlayState 
+} from "@/components/heroui-client";
 import { useRouter, usePathname } from "next/navigation";
 import { useActionState, useCallback, useTransition, useState, useRef, useEffect } from "react";
 import {
@@ -16,9 +30,8 @@ import {
   Loader2,
   Save,
 } from "lucide-react";
-import Link from "next/link";
 import { formatTanggalPanjang } from "@/lib/format-date";
-import { deleteArsipAction, updateArsipDashboardAction, type UpdateDashboardState } from "./actions";
+import { deleteArsipAction, updateArsipDashboardAction, createArsipDashboardAction, type UpdateDashboardState, type CreateDashboardState } from "./actions";
 import type { SearchArsipQuery } from "@/lib/validations/arsip";
 
 interface Arsip {
@@ -78,15 +91,15 @@ function EditArsipModal({
   }, [formState.success]);
 
   return (
-    <Modal state={state}>
-      <Modal.Backdrop isDismissable={!isPending}>
-        <Modal.Container size="md">
-        <Modal.Dialog className="bg-white rounded-xl border border-neutral-200 shadow-sm">
+    <ModalRoot state={state}>
+      <ModalBackdrop isDismissable={!isPending}>
+        <ModalContainer size="md">
+        <ModalDialog className="bg-white rounded-xl border border-neutral-200 shadow-sm">
           {/* Header */}
-          <Modal.Header className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
-            <Modal.Heading className="text-base font-semibold text-neutral-900">
+          <ModalHeader className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
+            <ModalHeading className="text-base font-semibold text-neutral-900">
               Edit Arsip
-            </Modal.Heading>
+            </ModalHeading>
             <button
               onClick={() => state.close()}
               disabled={isPending}
@@ -94,10 +107,10 @@ function EditArsipModal({
             >
               <X size={16} />
             </button>
-          </Modal.Header>
+          </ModalHeader>
 
           {/* Body */}
-          <Modal.Body className="px-6 py-5">
+          <ModalBody className="px-6 py-5">
             <form id="edit-arsip-form" action={formAction} className="space-y-4">
               {formState.errors?._form && (
                 <div className="rounded-md bg-danger/5 border border-danger/20 px-4 py-3 text-sm text-danger">
@@ -195,10 +208,10 @@ function EditArsipModal({
                 )}
               </div>
             </form>
-          </Modal.Body>
+          </ModalBody>
 
           {/* Footer */}
-          <Modal.Footer className="flex justify-end gap-2 px-6 py-4 border-t border-neutral-200">
+          <ModalFooter className="flex justify-end gap-2 px-6 py-4 border-t border-neutral-200">
             <button
               onClick={() => state.close()}
               disabled={isPending}
@@ -210,16 +223,176 @@ function EditArsipModal({
               form="edit-arsip-form"
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 font-medium text-sm bg-accent-500 text-white rounded-md px-5 h-10 hover:bg-accent-600 transition-colors disabled:opacity-60"
+              className="inline-flex items-center gap-2 font-medium text-sm bg-primary-500 text-white rounded-md px-5 h-10 hover:bg-primary-600 transition-colors disabled:opacity-60"
             >
               {isPending ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
               Simpan
             </button>
-          </Modal.Footer>
-        </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal>
+          </ModalFooter>
+        </ModalDialog>
+        </ModalContainer>
+      </ModalBackdrop>
+    </ModalRoot>
+  );
+}
+
+// ─── Create Modal ─────────────────────────────────────────────────────────────
+
+function CreateArsipModal({ state }: { state: ModalState }) {
+  const router = useRouter();
+  const [formState, formAction, isPending] = useActionState<CreateDashboardState, FormData>(
+    createArsipDashboardAction,
+    {},
+  );
+
+  useEffect(() => {
+    if (formState.success) {
+      state.close();
+      router.refresh();
+    }
+  }, [formState.success]);
+
+  return (
+    <ModalRoot state={state}>
+      <ModalBackdrop isDismissable={!isPending}>
+        <ModalContainer size="md">
+          <ModalDialog className="bg-white rounded-xl border border-neutral-200 shadow-sm">
+            {/* Header */}
+            <ModalHeader className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
+              <ModalHeading className="text-base font-semibold text-neutral-900">
+                Tambah Arsip
+              </ModalHeading>
+              <button
+                onClick={() => state.close()}
+                disabled={isPending}
+                className="h-8 w-8 flex items-center justify-center rounded-md text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors disabled:opacity-40"
+              >
+                <X size={16} />
+              </button>
+            </ModalHeader>
+
+            {/* Body */}
+            <ModalBody className="px-6 py-5">
+              <form id="create-arsip-form" action={formAction} className="space-y-4">
+                {formState.errors?._form && (
+                  <div className="rounded-md bg-danger/5 border border-danger/20 px-4 py-3 text-sm text-danger">
+                    {formState.errors._form.join(", ")}
+                  </div>
+                )}
+
+                {/* Nama Nasabah */}
+                <div className="space-y-1">
+                  <label className="block text-[13px] font-medium text-neutral-600">
+                    Nama nasabah <span className="text-danger">*</span>
+                  </label>
+                  <TextField name="nama_nasabah">
+                    <Input
+                      placeholder="Nama lengkap nasabah"
+                      className={fieldCls}
+                      disabled={isPending}
+                    />
+                  </TextField>
+                  {formState.errors?.nama_nasabah && (
+                    <p className="text-xs text-danger">{formState.errors.nama_nasabah[0]}</p>
+                  )}
+                </div>
+
+                {/* No Rekening */}
+                <div className="space-y-1">
+                  <label className="block text-[13px] font-medium text-neutral-600">
+                    No. rekening <span className="text-danger">*</span>
+                  </label>
+                  <TextField name="no_rekening">
+                    <Input
+                      placeholder="Angka saja, maks. 30 digit"
+                      className={`${fieldCls} font-mono`}
+                      inputMode="numeric"
+                      maxLength={30}
+                      disabled={isPending}
+                    />
+                  </TextField>
+                  {formState.errors?.no_rekening && (
+                    <p className="text-xs text-danger">{formState.errors.no_rekening[0]}</p>
+                  )}
+                </div>
+
+                {/* Tanggal Pelunasan */}
+                <div className="space-y-1">
+                  <label className="block text-[13px] font-medium text-neutral-600">
+                    Tanggal pelunasan <span className="text-danger">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    name="tanggal_pelunasan"
+                    className={fieldCls}
+                    disabled={isPending}
+                    required
+                  />
+                  {formState.errors?.tanggal_pelunasan && (
+                    <p className="text-xs text-danger">{formState.errors.tanggal_pelunasan[0]}</p>
+                  )}
+                </div>
+
+                {/* Kode Lokasi */}
+                <div className="space-y-1">
+                  <label className="block text-[13px] font-medium text-neutral-600">
+                    Kode lokasi berkas <span className="text-danger">*</span>
+                  </label>
+                  <TextField name="kode_lokasi_berkas">
+                    <Input
+                      placeholder="Contoh: RAK-A1-BOX-03"
+                      className={fieldCls}
+                      disabled={isPending}
+                    />
+                  </TextField>
+                  {formState.errors?.kode_lokasi_berkas && (
+                    <p className="text-xs text-danger">{formState.errors.kode_lokasi_berkas[0]}</p>
+                  )}
+                </div>
+
+                {/* Keterangan */}
+                <div className="space-y-1">
+                  <label className="block text-[13px] font-medium text-neutral-600">
+                    Keterangan{" "}
+                    <span className="text-neutral-400 font-normal">(opsional)</span>
+                  </label>
+                  <textarea
+                    name="keterangan"
+                    placeholder="Catatan tambahan..."
+                    rows={3}
+                    className="w-full bg-neutral-50 border border-neutral-200 rounded-md px-3 py-2.5 text-sm text-neutral-900 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition resize-none disabled:opacity-50"
+                    disabled={isPending}
+                  />
+                  {formState.errors?.keterangan && (
+                    <p className="text-xs text-danger">{formState.errors.keterangan[0]}</p>
+                  )}
+                </div>
+              </form>
+            </ModalBody>
+
+            {/* Footer */}
+            <ModalFooter className="flex justify-end gap-2 px-6 py-4 border-t border-neutral-200">
+              <button
+                onClick={() => state.close()}
+                disabled={isPending}
+                className="font-medium text-sm bg-white border border-neutral-200 text-neutral-900 rounded-md px-4 h-10 hover:bg-neutral-50 transition-colors disabled:opacity-40"
+              >
+                Batal
+              </button>
+            <button
+                form="create-arsip-form"
+                type="submit"
+                disabled={isPending}
+                className="inline-flex items-center gap-2 font-medium text-sm bg-primary-500 text-white rounded-md px-5 h-10 hover:bg-primary-600 transition-colors disabled:opacity-60"
+              >
+                {isPending ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                Simpan
+              </button>
+            </ModalFooter>
+          </ModalDialog>
+        </ModalContainer>
+      </ModalBackdrop>
+    </ModalRoot>
   );
 }
 
@@ -232,16 +405,16 @@ function DeleteArsipModal({
   isPending,
 }: {
   arsip: Arsip;
-  state: ModalState;
+  state: any;
   onConfirm: () => void;
   isPending: boolean;
 }) {
   return (
-    <Modal state={state}>
-      <Modal.Backdrop isDismissable={!isPending}>
-        <Modal.Container size="sm">
-          <Modal.Dialog className="bg-white rounded-xl border border-neutral-200 shadow-sm">
-            <Modal.Body className="px-6 pt-6 pb-4">
+    <ModalRoot state={state}>
+      <ModalBackdrop isDismissable={!isPending}>
+        <ModalContainer size="sm">
+          <ModalDialog className="bg-white rounded-xl border border-neutral-200 shadow-sm">
+            <ModalBody className="px-6 pt-6 pb-4">
               <div className="flex flex-col items-center text-center gap-4">
                 <div className="h-12 w-12 rounded-full bg-danger/10 flex items-center justify-center">
                   <Trash2 size={22} className="text-danger" />
@@ -255,8 +428,8 @@ function DeleteArsipModal({
                   </p>
                 </div>
               </div>
-            </Modal.Body>
-            <Modal.Footer className="flex justify-center gap-2 px-6 pb-6">
+            </ModalBody>
+            <ModalFooter className="flex justify-center gap-2 px-6 pb-6">
               <button
                 onClick={() => state.close()}
                 disabled={isPending}
@@ -272,11 +445,11 @@ function DeleteArsipModal({
                 {isPending ? <Loader2 size={15} className="animate-spin" /> : null}
                 Hapus
               </button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
-      </Modal.Backdrop>
-    </Modal>
+            </ModalFooter>
+          </ModalDialog>
+        </ModalContainer>
+      </ModalBackdrop>
+    </ModalRoot>
   );
 }
 
@@ -299,6 +472,7 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
 
   const [editingArsip, setEditingArsip] = useState<Arsip | null>(null);
   const [deletingArsip, setDeletingArsip] = useState<Arsip | null>(null);
+  const createModalState = useOverlayState();
   const editModalState = useOverlayState();
   const deleteModalState = useOverlayState();
 
@@ -394,13 +568,13 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
           </div>
 
           <div className="flex gap-2 w-full sm:w-auto">
-            <Link
-              href="/arsip/baru"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-medium text-sm bg-accent-500 text-white rounded-md px-4 h-10 hover:bg-accent-600 transition-colors whitespace-nowrap"
+            <Button
+              onPress={() => createModalState.open()}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-medium text-sm bg-primary-500 text-white rounded-md px-4 h-10 hover:bg-primary-600 transition-colors whitespace-nowrap"
             >
               <PlusCircle size={15} />
               Tambah Arsip
-            </Link>
+            </Button>
             <Button
               onPress={() => setShowFilter(!showFilter)}
               className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-medium text-sm rounded-md px-4 h-10 border transition-colors whitespace-nowrap ${
@@ -418,7 +592,7 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
             <a
               href="/api/arsip/export"
               download
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-medium text-sm border border-accent-500 text-accent-500 rounded-md px-4 h-10 hover:bg-accent-500/10 transition-colors whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-medium text-sm bg-accent-500 text-white rounded-md px-4 h-10 hover:bg-accent-600 transition-colors whitespace-nowrap shadow-sm shadow-accent-500/20"
             >
               <Download size={15} />
               Ekspor
@@ -512,9 +686,11 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
                           {arsip.nama_nasabah}
                         </span>
                         {arsip.keterangan && (
-                          <span className="text-xs text-neutral-400 truncate max-w-[200px] mt-0.5">
-                            {arsip.keterangan}
-                          </span>
+                          <div className="flex items-center gap-1.5 mt-1.5">
+                            <span className="text-[11px] font-medium px-1.5 py-0.5 bg-neutral-100/80 text-neutral-600 rounded border border-neutral-200/60 italic truncate max-w-[280px]" title={arsip.keterangan}>
+                              {arsip.keterangan}
+                            </span>
+                          </div>
                         )}
                       </div>
                     </td>
@@ -532,28 +708,22 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Tooltip>
-                          <Tooltip.Trigger>
-                            <button
-                              onClick={() => handleEditClick(arsip)}
-                              className="h-8 w-8 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-primary-500 hover:bg-primary-50 transition-colors"
-                            >
-                              <Pencil size={15} />
-                            </button>
-                          </Tooltip.Trigger>
-                          <Tooltip.Content>Edit</Tooltip.Content>
+                      <div className="flex justify-end gap-1 transition-opacity">
+                        <Tooltip content="Edit">
+                          <button
+                            onClick={() => handleEditClick(arsip)}
+                            className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-primary-500 text-white shadow-md shadow-primary-500/20 hover:bg-primary-600 transition-all active:scale-90"
+                          >
+                            <Pencil size={14} strokeWidth={2.5} />
+                          </button>
                         </Tooltip>
-                        <Tooltip>
-                          <Tooltip.Trigger>
-                            <button
-                              onClick={() => handleDeleteClick(arsip)}
-                              className="h-8 w-8 inline-flex items-center justify-center rounded-md text-neutral-400 hover:text-danger hover:bg-danger/10 transition-colors"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </Tooltip.Trigger>
-                          <Tooltip.Content>Hapus</Tooltip.Content>
+                        <Tooltip content="Hapus">
+                          <button
+                            onClick={() => handleDeleteClick(arsip)}
+                            className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-danger text-white shadow-md shadow-danger/20 hover:bg-danger/90 transition-all active:scale-90"
+                          >
+                            <Trash2 size={14} strokeWidth={2.5} />
+                          </button>
                         </Tooltip>
                       </div>
                     </td>
@@ -589,7 +759,7 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
                 }, [])
                 .map((item, idx) =>
                   item === "..." ? (
-                    <span key={`e${idx}`} className="px-1 text-neutral-400 text-sm">…</span>
+                    <span key={`ellipsis-${idx}`} className="px-1 text-neutral-400 text-sm">…</span>
                   ) : (
                     <button
                       key={item}
@@ -618,6 +788,7 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
       </div>
 
       {/* Modals */}
+      <CreateArsipModal state={createModalState} />
       {editingArsip && (
         <EditArsipModal key={editingArsip.id} arsip={editingArsip} state={editModalState} />
       )}

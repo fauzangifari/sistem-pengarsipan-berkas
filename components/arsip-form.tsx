@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button, Input, TextField, Label } from "@/components/heroui-client";
+import { Button, Input, TextField } from "@/components/heroui-client";
 import { Save, Loader2 } from "lucide-react";
 
 export type ArsipFormState = {
@@ -45,20 +45,20 @@ export default function ArsipForm({ action, initialData, submitLabel = "Simpan" 
   const [state, formAction, isPending] = useActionState<ArsipFormState, FormData>(action, {});
 
   const fieldClass =
-    "w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl h-11 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-bri-blue/40 transition";
+    "w-full bg-white border border-neutral-200 rounded-md h-10 px-3 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all disabled:opacity-50";
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} className="space-y-6">
       {state.errors?._form && (
-        <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-4 text-sm text-red-700 dark:text-red-300">
+        <div className="rounded-md bg-danger/5 border border-danger/20 p-4 text-sm text-danger">
           {state.errors._form.join(", ")}
         </div>
       )}
 
       {/* Nama Nasabah */}
-      <div className="space-y-1.5">
-        <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-          Nama Nasabah <span className="text-red-500">*</span>
+      <div className="space-y-2">
+        <label className="block text-[13px] font-medium text-neutral-600">
+          Nama Nasabah <span className="text-danger">*</span>
         </label>
         <TextField name="nama_nasabah" defaultValue={initialData?.nama_nasabah ?? ""}>
           <Input
@@ -68,14 +68,14 @@ export default function ArsipForm({ action, initialData, submitLabel = "Simpan" 
           />
         </TextField>
         {state.errors?.nama_nasabah && (
-          <p className="text-xs text-red-600 dark:text-red-400">{state.errors.nama_nasabah[0]}</p>
+          <p className="text-xs text-danger mt-1">{state.errors.nama_nasabah[0]}</p>
         )}
       </div>
 
       {/* No Rekening */}
-      <div className="space-y-1.5">
-        <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-          No. Rekening <span className="text-red-500">*</span>
+      <div className="space-y-2">
+        <label className="block text-[13px] font-medium text-neutral-600">
+          No. Rekening <span className="text-danger">*</span>
         </label>
         <TextField name="no_rekening" defaultValue={initialData?.no_rekening ?? ""}>
           <Input
@@ -87,14 +87,14 @@ export default function ArsipForm({ action, initialData, submitLabel = "Simpan" 
           />
         </TextField>
         {state.errors?.no_rekening && (
-          <p className="text-xs text-red-600 dark:text-red-400">{state.errors.no_rekening[0]}</p>
+          <p className="text-xs text-danger mt-1">{state.errors.no_rekening[0]}</p>
         )}
       </div>
 
       {/* Tanggal Pelunasan */}
-      <div className="space-y-1.5">
-        <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-          Tanggal Pelunasan <span className="text-red-500">*</span>
+      <div className="space-y-2">
+        <label className="block text-[13px] font-medium text-neutral-600">
+          Tanggal Pelunasan <span className="text-danger">*</span>
         </label>
         <input
           type="date"
@@ -105,16 +105,16 @@ export default function ArsipForm({ action, initialData, submitLabel = "Simpan" 
           required
         />
         {state.errors?.tanggal_pelunasan && (
-          <p className="text-xs text-red-600 dark:text-red-400">
+          <p className="text-xs text-danger mt-1">
             {state.errors.tanggal_pelunasan[0]}
           </p>
         )}
       </div>
 
       {/* Kode Lokasi Berkas */}
-      <div className="space-y-1.5">
-        <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-          Kode Lokasi Berkas <span className="text-red-500">*</span>
+      <div className="space-y-2">
+        <label className="block text-[13px] font-medium text-neutral-600">
+          Kode Lokasi Berkas <span className="text-danger">*</span>
         </label>
         <TextField name="kode_lokasi_berkas" defaultValue={initialData?.kode_lokasi_berkas ?? ""}>
           <Input
@@ -124,35 +124,35 @@ export default function ArsipForm({ action, initialData, submitLabel = "Simpan" 
           />
         </TextField>
         {state.errors?.kode_lokasi_berkas && (
-          <p className="text-xs text-red-600 dark:text-red-400">
+          <p className="text-xs text-danger mt-1">
             {state.errors.kode_lokasi_berkas[0]}
           </p>
         )}
       </div>
 
       {/* Keterangan */}
-      <div className="space-y-1.5">
-        <label className="block text-xs font-bold uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-          Keterangan <span className="text-zinc-400 normal-case font-normal">(opsional)</span>
+      <div className="space-y-2">
+        <label className="block text-[13px] font-medium text-neutral-600">
+          Keterangan <span className="text-neutral-400 font-normal">(opsional)</span>
         </label>
         <textarea
           name="keterangan"
           defaultValue={initialData?.keterangan ?? ""}
           placeholder="Catatan tambahan..."
           rows={3}
-          className="w-full bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-bri-blue/40 transition resize-none"
+          className="w-full bg-white border border-neutral-200 rounded-md px-3 py-2.5 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all resize-none disabled:opacity-50"
           disabled={isPending}
         />
         {state.errors?.keterangan && (
-          <p className="text-xs text-red-600 dark:text-red-400">{state.errors.keterangan[0]}</p>
+          <p className="text-xs text-danger mt-1">{state.errors.keterangan[0]}</p>
         )}
       </div>
 
-      <div className="flex justify-end gap-3 pt-2">
+      <div className="flex justify-end gap-3 pt-4">
         <Button
           type="submit"
           isDisabled={isPending}
-          className="h-11 px-8 rounded-xl font-bold text-sm bg-bri-blue text-white hover:bg-bri-blue/90 transition flex items-center gap-2"
+          className="h-10 px-8 rounded-md font-semibold text-sm bg-accent-500 text-white hover:bg-accent-600 shadow-sm shadow-accent-500/20 transition-all flex items-center gap-2 active:scale-95"
         >
           {isPending ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
           {submitLabel}

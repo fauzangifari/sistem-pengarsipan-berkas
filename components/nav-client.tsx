@@ -1,21 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Button,
   Avatar,
   Drawer,
+  DrawerBackdrop,
   DrawerContent,
+  DrawerDialog,
   DrawerBody,
 } from "@/components/heroui-client";
 import {
   LogOut,
   LayoutDashboard,
-  FilePlus,
   Trash2,
   Menu,
   ShieldCheck,
-  X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -30,33 +30,35 @@ export default function NavClient({ session, signOutAction }: NavClientProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
-  const menuItems = [
-    { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Tambah Arsip", href: "/arsip/baru", icon: FilePlus },
-    { name: "Arsip Terhapus", href: "/arsip/terhapus", icon: Trash2 },
-  ];
+  useEffect(() => {
+    setIsOpen(false);
+  }, [pathname]);
 
-  const initials = (session.user?.name ?? "U")
+  const menuItems = useMemo(() => [
+    { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+    { name: "Arsip Terhapus", href: "/arsip/terhapus", icon: Trash2 },
+  ], []);
+
+  const initials = useMemo(() => (session.user?.name ?? "U")
     .split(" ")
     .map((w) => w[0])
     .join("")
     .toUpperCase()
-    .slice(0, 2);
+    .slice(0, 2), [session.user?.name]);
 
-  const SidebarContent = () => (
+  const sidebarContent = (
     <div className="flex flex-col h-full bg-white">
       {/* Brand */}
       <div className="p-5 border-b border-neutral-200">
         <Link
           href="/dashboard"
           className="flex items-center gap-3 group"
-          onClick={() => setIsOpen(false)}
         >
           <div className="h-8 w-8 rounded-md bg-primary-500 flex items-center justify-center text-white shadow-sm shrink-0 group-hover:bg-primary-600 transition-colors">
             <ShieldCheck size={18} strokeWidth={2.5} />
           </div>
           <span className="font-semibold text-neutral-900 text-base group-hover:text-primary-600 transition-colors">
-            BAM Archive
+            BRI Archive
           </span>
         </Link>
       </div>
@@ -70,7 +72,6 @@ export default function NavClient({ session, signOutAction }: NavClientProps) {
             <Link
               key={item.name}
               href={item.href}
-              onClick={() => setIsOpen(false)}
               className={`group flex items-center gap-3 px-3 py-2.5 rounded-md font-medium text-sm transition-all duration-150 ${
                 isActive
                   ? "bg-primary-500 text-white shadow-sm"
@@ -98,6 +99,7 @@ export default function NavClient({ session, signOutAction }: NavClientProps) {
               <Avatar.Fallback className="text-white text-sm font-medium bg-primary-500 rounded-full">
                 {initials}
               </Avatar.Fallback>
+              <span className="sr-only">{initials}</span>
             </Avatar>
             <div className="flex flex-col min-w-0">
               <span className="text-sm font-medium text-neutral-900 truncate leading-snug">
@@ -129,7 +131,7 @@ export default function NavClient({ session, signOutAction }: NavClientProps) {
             <ShieldCheck size={16} strokeWidth={2.5} />
           </div>
           <span className="font-semibold text-sm text-neutral-900">
-            BAM Archive
+            BRI Archive
           </span>
         </Link>
         <button
@@ -142,16 +144,26 @@ export default function NavClient({ session, signOutAction }: NavClientProps) {
 
       {/* Desktop sidebar */}
       <aside className="hidden lg:block w-60 border-r border-neutral-200 bg-white h-screen sticky top-0 shrink-0 z-40">
-        <SidebarContent />
+        {sidebarContent}
       </aside>
 
       {/* Mobile drawer */}
       <Drawer isOpen={isOpen} onOpenChange={setIsOpen}>
-        <DrawerContent placement="left" className="p-0 border-none w-60">
-          <DrawerBody className="p-0 overflow-hidden">
-            <SidebarContent />
-          </DrawerBody>
-        </DrawerContent>
+        <DrawerBackdrop
+          isDismissable
+          className="fixed inset-0 bg-neutral-950/20 backdrop-blur-sm z-50"
+        >
+          <DrawerContent
+            placement="left"
+            className="fixed top-0 bottom-0 left-0 w-60 bg-white z-50 outline-none"
+          >
+            <DrawerDialog className="h-full focus:outline-none">
+              <DrawerBody className="p-0 overflow-hidden h-full">
+                {sidebarContent}
+              </DrawerBody>
+            </DrawerDialog>
+          </DrawerContent>
+        </DrawerBackdrop>
       </Drawer>
     </>
   );

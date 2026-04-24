@@ -33,7 +33,7 @@ export default async function ProtectedLayout({
             
             <footer className="w-full mt-12 py-6 border-t border-neutral-200 flex justify-center items-center">
               <p className="text-xs text-neutral-400">
-                &copy; {new Date().getFullYear()} PT. BANK ARTHA MULIA TBK.
+                &copy; {new Date().getFullYear()} PT Bank Rakyat Indonesia (Persero) Tbk.
               </p>
             </footer>
           </div>
