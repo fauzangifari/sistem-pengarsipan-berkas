@@ -48,6 +48,7 @@ interface ArsipTableProps {
   total: number;
   page: number;
   perPage: number;
+  isExportEnabled: boolean;
   query: Partial<SearchArsipQuery>;
 }
 
@@ -113,7 +114,7 @@ function EditArsipModal({
           <ModalBody className="px-6 py-5">
             <form id="edit-arsip-form" action={formAction} className="space-y-4">
               {formState.errors?._form && (
-                <div className="rounded-md bg-danger/5 border border-danger/20 px-4 py-3 text-sm text-danger">
+                <div className="rounded-md bg-danger/5 border border-danger-soft-hover px-4 py-3 text-sm text-danger">
                   {formState.errors._form.join(", ")}
                 </div>
               )}
@@ -275,7 +276,7 @@ function CreateArsipModal({ state }: { state: ModalState }) {
             <ModalBody className="px-6 py-5">
               <form id="create-arsip-form" action={formAction} className="space-y-4">
                 {formState.errors?._form && (
-                  <div className="rounded-md bg-danger/5 border border-danger/20 px-4 py-3 text-sm text-danger">
+                  <div className="rounded-md bg-danger/5 border border-danger-soft-hover px-4 py-3 text-sm text-danger">
                     {formState.errors._form.join(", ")}
                   </div>
                 )}
@@ -405,7 +406,7 @@ function DeleteArsipModal({
   isPending,
 }: {
   arsip: Arsip;
-  state: any;
+  state: ModalState;
   onConfirm: () => void;
   isPending: boolean;
 }) {
@@ -455,7 +456,14 @@ function DeleteArsipModal({
 
 // ─── Main Table ───────────────────────────────────────────────────────────────
 
-export default function ArsipTable({ arsipList, total, page, perPage, query }: ArsipTableProps) {
+export default function ArsipTable({
+  arsipList,
+  total,
+  page,
+  perPage,
+  isExportEnabled,
+  query,
+}: ArsipTableProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -589,14 +597,26 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
                 <span className="h-1.5 w-1.5 rounded-full bg-primary-500 shrink-0" />
               )}
             </Button>
-            <a
-              href="/api/arsip/export"
-              download
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-medium text-sm bg-accent-500 text-white rounded-md px-4 h-10 hover:bg-accent-600 transition-colors whitespace-nowrap shadow-sm shadow-accent-500/20"
-            >
-              <Download size={15} />
-              Ekspor
-            </a>
+            {isExportEnabled ? (
+              <a
+                href="/api/arsip/export"
+                download
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-medium text-sm bg-accent-500 text-white rounded-md px-4 h-10 hover:bg-accent-600 transition-colors whitespace-nowrap shadow-sm shadow-accent-500/20"
+              >
+                <Download size={15} />
+                Ekspor
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 font-medium text-sm bg-neutral-200 text-neutral-500 rounded-md px-4 h-10 cursor-not-allowed whitespace-nowrap"
+                title="Ekspor dinonaktifkan oleh admin"
+              >
+                <Download size={15} />
+                Ekspor Nonaktif
+              </button>
+            )}
           </div>
         </div>
 
@@ -687,7 +707,7 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
                         </span>
                         {arsip.keterangan && (
                           <div className="flex items-center gap-1.5 mt-1.5">
-                            <span className="text-[11px] font-medium px-1.5 py-0.5 bg-neutral-100/80 text-neutral-600 rounded border border-neutral-200/60 italic truncate max-w-[280px]" title={arsip.keterangan}>
+                            <span className="text-[11px] font-medium px-1.5 py-0.5 bg-neutral-100/80 text-neutral-600 rounded border border-neutral-200/60 italic truncate max-w-70" title={arsip.keterangan}>
                               {arsip.keterangan}
                             </span>
                           </div>
@@ -709,21 +729,23 @@ export default function ArsipTable({ arsipList, total, page, perPage, query }: A
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-1 transition-opacity">
-                        <Tooltip content="Edit">
+                        <Tooltip>
                           <button
                             onClick={() => handleEditClick(arsip)}
                             className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-primary-500 text-white shadow-md shadow-primary-500/20 hover:bg-primary-600 transition-all active:scale-90"
                           >
                             <Pencil size={14} strokeWidth={2.5} />
                           </button>
+                          <Tooltip.Content>Edit</Tooltip.Content>
                         </Tooltip>
-                        <Tooltip content="Hapus">
+                        <Tooltip>
                           <button
                             onClick={() => handleDeleteClick(arsip)}
-                            className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-danger text-white shadow-md shadow-danger/20 hover:bg-danger/90 transition-all active:scale-90"
+                            className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-danger text-white shadow-md shadow-danger-soft-hover hover:bg-danger/90 transition-all active:scale-90"
                           >
                             <Trash2 size={14} strokeWidth={2.5} />
                           </button>
+                          <Tooltip.Content>Hapus</Tooltip.Content>
                         </Tooltip>
                       </div>
                     </td>

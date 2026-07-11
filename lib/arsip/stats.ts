@@ -28,3 +28,37 @@ export async function getArsipStats() {
     lokasiUnikCount: lokasiRows.length,
   };
 }
+
+export async function getMonthlyArchiveStats() {
+  const now = new Date();
+  const months = Array.from({ length: 6 }).map((_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    return {
+      name: d.toLocaleString('id-ID', { month: 'short' }),
+      year: d.getFullYear(),
+      month: d.getMonth(),
+      start: d,
+      end: new Date(now.getFullYear(), now.getMonth() - i + 1, 1),
+    };
+  }).reverse();
+
+  const data = await Promise.all(
+    months.map(async (m) => {
+      const count = await prisma.arsipLunas.count({
+        where: {
+          is_deleted: false,
+          created_at: {
+            gte: m.start,
+            lt: m.end,
+          },
+        },
+      });
+      return {
+        name: `${m.name} ${m.year.toString().slice(2)}`,
+        total: count,
+      };
+    })
+  );
+
+  return data;
+}

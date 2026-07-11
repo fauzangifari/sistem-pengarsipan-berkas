@@ -1,18 +1,25 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
 import { softDeleteArsip } from "@/lib/arsip/soft-delete-arsip";
 import { updateArsip } from "@/lib/arsip/update-arsip";
 import { createArsip, NoRekeningDuplicateError } from "@/lib/arsip/create-arsip";
 import { createArsipSchema } from "@/lib/validations/arsip";
 import type { ArsipFormState } from "@/components/arsip-form";
+import { requireActionCapability } from "@/lib/authz";
+import { writeAuditLog } from "@/lib/audit-log";
 
 export async function deleteArsipAction(id: string) {
-  const session = await auth();
-  if (!session) throw new Error("Unauthorized");
+  const session = await requireActionCapability("arsip:delete");
   await softDeleteArsip(id);
+  await writeAuditLog({
+    actorUserId: session.user.id,
+    action: "arsip.soft_delete",
+    entityType: "arsip_lunas",
+    entityId: id,
+  });
   revalidatePath("/dashboard");
+  revalidatePath("/arsip");
 }
 
 export type UpdateDashboardState = ArsipFormState & { success?: boolean };
@@ -22,8 +29,10 @@ export async function createArsipDashboardAction(
   _prevState: CreateDashboardState,
   formData: FormData,
 ): Promise<CreateDashboardState> {
-  const session = await auth();
-  if (!session) return { errors: { _form: ["Sesi tidak valid, silakan login ulang"] } };
+  const session = await requireActionCapability("arsip:create").catch(() => null);
+  if (!session) {
+    return { errors: { _form: ["Anda tidak memiliki izin untuk menambah arsip"] } };
+  }
 
   const raw = {
     nama_nasabah: formData.get("nama_nasabah"),
@@ -37,7 +46,14 @@ export async function createArsipDashboardAction(
   if (!parsed.success) return { errors: parsed.error.flatten().fieldErrors };
 
   try {
-    await createArsip(parsed.data);
+    const arsip = await createArsip(parsed.data);
+    await writeAuditLog({
+      actorUserId: session.user.id,
+      action: "arsip.create",
+      entityType: "arsip_lunas",
+      entityId: arsip.id,
+      metadata: { no_rekening: arsip.no_rekening },
+    });
   } catch (e) {
     if (e instanceof NoRekeningDuplicateError) {
       return { errors: { no_rekening: [e.message] } };
@@ -46,6 +62,7 @@ export async function createArsipDashboardAction(
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/arsip");
   return { success: true };
 }
 
@@ -54,8 +71,10 @@ export async function updateArsipDashboardAction(
   _prevState: UpdateDashboardState,
   formData: FormData,
 ): Promise<UpdateDashboardState> {
-  const session = await auth();
-  if (!session) return { errors: { _form: ["Sesi tidak valid, silakan login ulang"] } };
+  const session = await requireActionCapability("arsip:update").catch(() => null);
+  if (!session) {
+    return { errors: { _form: ["Anda tidak memiliki izin untuk mengubah arsip"] } };
+  }
 
   const raw = {
     nama_nasabah: formData.get("nama_nasabah"),
@@ -71,6 +90,13 @@ export async function updateArsipDashboardAction(
   try {
     const result = await updateArsip(id, parsed.data);
     if (result.count === 0) return { errors: { _form: ["Data tidak ditemukan atau sudah dihapus"] } };
+    await writeAuditLog({
+      actorUserId: session.user.id,
+      action: "arsip.update",
+      entityType: "arsip_lunas",
+      entityId: id,
+      metadata: { no_rekening: parsed.data.no_rekening },
+    });
   } catch (e) {
     if (e instanceof NoRekeningDuplicateError) {
       return { errors: { no_rekening: [e.message] } };
@@ -79,5 +105,6 @@ export async function updateArsipDashboardAction(
   }
 
   revalidatePath("/dashboard");
+  revalidatePath("/arsip");
   return { success: true };
 }

@@ -1,18 +1,12 @@
-import { auth } from "@/auth";
-import { listArsipLunas } from "@/lib/arsip/get-arsip-lunas";
-import { getArsipStats } from "@/lib/arsip/stats";
-import { searchArsipQuerySchema } from "@/lib/validations/arsip";
-import ArsipTable from "./arsip-table";
+import { requirePageCapability } from "@/lib/authz";
+import { getArsipStats, getMonthlyArchiveStats } from "@/lib/arsip/stats";
 import { Card, CardContent } from "@/components/heroui-client";
-import { Archive, MapPin, CalendarCheck, Trash2 } from "lucide-react";
+import { Archive, MapPin, CalendarCheck, Trash2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
+import { DashboardChart } from "@/components/dashboard-chart";
 
 export const dynamic = "force-dynamic";
-
-type PageProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
 
 type StatCard = {
   title: string;
@@ -23,24 +17,12 @@ type StatCard = {
   href?: string;
 };
 
-export default async function DashboardPage({ searchParams }: PageProps) {
-  const session = await auth();
-  const sp = await searchParams;
+export default async function DashboardPage() {
+  const session = await requirePageCapability("arsip:read");
 
-  const toStr = (v: string | string[] | undefined) =>
-    Array.isArray(v) ? v[0] : (v ?? undefined);
-
-  const query = searchArsipQuerySchema.parse({
-    q: toStr(sp.q),
-    dari: toStr(sp.dari),
-    sampai: toStr(sp.sampai),
-    page: toStr(sp.page),
-    perPage: toStr(sp.perPage),
-  });
-
-  const [{ data: arsipList, total, page, perPage }, stats] = await Promise.all([
-    listArsipLunas(query),
+  const [stats, monthlyData] = await Promise.all([
     getArsipStats(),
+    getMonthlyArchiveStats(),
   ]);
 
   const statCards: StatCard[] = [
@@ -50,6 +32,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       icon: Archive,
       color: "text-primary-500",
       bgColor: "bg-primary-50",
+      href: "/arsip",
     },
     {
       title: "Arsip Bulan Ini",
@@ -109,7 +92,9 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               key={stat.title}
               className={`group border-none shadow-sm ring-1 ring-neutral-200/60 bg-white rounded-[24px] transition-all duration-300 ${
                 stat.href
-                  ? "hover:ring-rose-200 hover:shadow-xl hover:shadow-rose-500/10 cursor-pointer active:scale-95"
+                  ? stat.href === "/arsip/terhapus"
+                    ? "hover:ring-rose-200 hover:shadow-xl hover:shadow-rose-500/10 cursor-pointer active:scale-95"
+                    : "hover:ring-primary-200 hover:shadow-xl hover:shadow-primary-500/10 cursor-pointer active:scale-95"
                   : "hover:shadow-lg hover:shadow-neutral-200/50"
               }`}
             >
@@ -125,16 +110,26 @@ export default async function DashboardPage({ searchParams }: PageProps) {
         })}
       </div>
 
-      {/* Table Section */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-neutral-900">Arsip Lunas</h2>
-        <ArsipTable
-          arsipList={arsipList}
-          total={total}
-          page={page}
-          perPage={perPage}
-          query={query}
-        />
+      {/* Charts Section */}
+      <section>
+        <DashboardChart data={monthlyData} />
+      </section>
+
+      {/* CTA ke halaman Arsip */}
+      <section className="rounded-2xl bg-white border border-neutral-200 ring-1 ring-neutral-100 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-neutral-900">Kelola Data Arsip</h2>
+          <p className="text-sm text-neutral-500">
+            Lihat, cari, tambah, edit, atau hapus seluruh arsip berkas pelunasan nasabah.
+          </p>
+        </div>
+        <Link
+          href="/arsip"
+          className="inline-flex items-center justify-center gap-2 font-semibold text-sm bg-primary-500 text-white rounded-xl px-5 py-2.5 hover:bg-primary-600 transition-colors whitespace-nowrap shadow-sm shadow-primary-500/20 shrink-0"
+        >
+          Buka Halaman Arsip
+          <ArrowRight size={16} />
+        </Link>
       </section>
     </div>
   );
