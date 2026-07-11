@@ -44,7 +44,7 @@ export default function LoginPage() {
             </div>
             
             <h1 className="text-2xl font-bold tracking-tight text-neutral-900 mb-2">
-              BAM Archive
+              BRI Archive
             </h1>
             <p className="text-neutral-500 text-sm font-normal">
               Sistem Informasi Arsip Berkas Lunas
@@ -103,16 +103,10 @@ export default function LoginPage() {
               isDisabled={isPending}
               className="h-11 w-full bg-primary-500 text-white font-bold text-sm rounded-xl hover:bg-primary-600 shadow-lg shadow-primary-500/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
             >
-              {isPending && <Spinner size="sm" color="white" />}
+              {isPending && <Spinner size="sm" color="current" className="text-white" />}
               Masuk ke Dashboard
             </Button>
           </form>
-
-          <div className="mt-12 text-center">
-            <p className="text-[11px] font-medium text-neutral-400 uppercase tracking-widest">
-              &copy; {new Date().getFullYear()} PT. BANK ARTHA MULIA TBK.
-            </p>
-          </div>
         </div>
       </motion.div>
     </div>

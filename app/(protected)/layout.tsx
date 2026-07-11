@@ -1,17 +1,13 @@
-import { auth, signOut } from "@/auth";
-import { redirect } from "next/navigation";
+import { signOut } from "@/auth";
 import NavClient from "@/components/nav-client";
+import { requirePageCapability } from "@/lib/authz";
 
 export default async function ProtectedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth();
-
-  if (!session) {
-    redirect("/login");
-  }
+  const session = await requirePageCapability("arsip:read");
 
   async function signOutAction() {
     "use server";

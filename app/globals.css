@@ -111,3 +111,60 @@ body {
   border-radius: 8px;
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--neutral-300); }
+
+/* =========================================================
+   Print — laporan yang rapi saat dicetak / disimpan sebagai PDF
+   ========================================================= */
+@page {
+  margin: 14mm;
+}
+
+@media print {
+  /* Pertahankan warna latar (ikon KPI, badge, bar chart, header tabel) */
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Sembunyikan navigasi & elemen interaktif */
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  /* Konten memakai lebar penuh kertas */
+  main {
+    padding: 0 !important;
+  }
+
+  main > div {
+    max-width: none !important;
+    min-height: 0 !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  /* Grafik ditumpuk satu kolom agar lebar penuh & tidak gepeng saat dicetak */
+  .report-charts-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Hindari kartu / grafik / tabel terpotong antar-halaman */
+  .report-card,
+  .print-avoid-break,
+  table {
+    break-inside: avoid;
+  }
+
+  /* Footer copyright tidak perlu blok besar saat cetak */
+  footer {
+    margin-top: 1.5rem !important;
+    padding-top: 0.75rem !important;
+  }
+}
