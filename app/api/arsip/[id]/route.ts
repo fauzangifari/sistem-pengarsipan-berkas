@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { getArsipById } from "@/lib/arsip/get-arsip-by-id";
 import { updateArsip } from "@/lib/arsip/update-arsip";
 import { softDeleteArsip } from "@/lib/arsip/soft-delete-arsip";
 import { updateArsipSchema } from "@/lib/validations/arsip";
 import { NoRekeningDuplicateError } from "@/lib/arsip/create-arsip";
+import { requireApiCapability } from "@/lib/authz";
+import { writeAuditLog } from "@/lib/audit-log";
 
 type Params = Promise<{ id: string }>;
 
 export async function GET(_req: NextRequest, { params }: { params: Params }) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const authz = await requireApiCapability("arsip:read");
+  if (!authz.ok) return authz.response;
 
   const { id } = await params;
   const arsip = await getArsipById(id);
@@ -19,8 +20,8 @@ export async function GET(_req: NextRequest, { params }: { params: Params }) {
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Params }) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const authz = await requireApiCapability("arsip:update");
+  if (!authz.ok) return authz.response;
 
   const { id } = await params;
   const body = await req.json().catch(() => null);
@@ -35,6 +36,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Params }) {
     if (result.count === 0) {
       return NextResponse.json({ error: "Tidak ditemukan atau sudah dihapus" }, { status: 404 });
     }
+    await writeAuditLog({
+      actorUserId: authz.session.user.id,
+      action: "arsip.update",
+      entityType: "arsip_lunas",
+      entityId: id,
+      metadata: { source: "api", no_rekening: parsed.data.no_rekening },
+    });
     return NextResponse.json({ success: true });
   } catch (e) {
     if (e instanceof NoRekeningDuplicateError) {
@@ -45,13 +53,20 @@ export async function PATCH(req: NextRequest, { params }: { params: Params }) {
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Params }) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const authz = await requireApiCapability("arsip:delete");
+  if (!authz.ok) return authz.response;
 
   const { id } = await params;
   const result = await softDeleteArsip(id);
   if (result.count === 0) {
     return NextResponse.json({ error: "Tidak ditemukan atau sudah dihapus" }, { status: 404 });
   }
+  await writeAuditLog({
+    actorUserId: authz.session.user.id,
+    action: "arsip.soft_delete",
+    entityType: "arsip_lunas",
+    entityId: id,
+    metadata: { source: "api" },
+  });
   return NextResponse.json({ success: true });
 }

@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { listArsipLunas } from "@/lib/arsip/get-arsip-lunas";
 import { createArsip, NoRekeningDuplicateError } from "@/lib/arsip/create-arsip";
 import { createArsipSchema, searchArsipQuerySchema } from "@/lib/validations/arsip";
+import { requireApiCapability } from "@/lib/authz";
+import { writeAuditLog } from "@/lib/audit-log";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const authz = await requireApiCapability("arsip:read");
+  if (!authz.ok) return authz.response;
 
   const sp = req.nextUrl.searchParams;
   const parsed = searchArsipQuerySchema.safeParse({
@@ -26,8 +27,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const authz = await requireApiCapability("arsip:create");
+  if (!authz.ok) return authz.response;
 
   const body = await req.json().catch(() => null);
   const parsed = createArsipSchema.safeParse(body);
@@ -38,6 +39,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const arsip = await createArsip(parsed.data);
+    await writeAuditLog({
+      actorUserId: authz.session.user.id,
+      action: "arsip.create",
+      entityType: "arsip_lunas",
+      entityId: arsip.id,
+      metadata: { no_rekening: arsip.no_rekening, source: "api" },
+    });
     return NextResponse.json(arsip, { status: 201 });
   } catch (e) {
     if (e instanceof NoRekeningDuplicateError) {

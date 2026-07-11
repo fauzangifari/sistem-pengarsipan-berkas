@@ -1,17 +1,18 @@
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
+import { requirePageCapability } from "@/lib/authz";
 import Link from "next/link";
 import { listArsipTerhapus } from "@/lib/arsip/list-arsip-terhapus";
 import { formatTanggalDMY } from "@/lib/format-date";
 import RestoreButton from "./restore-button";
 import { ArrowLeft, Trash2 } from "lucide-react";
+import { getSystemSettings } from "@/lib/system-settings";
+import { restoreManyArsipAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function ArsipTerhapusPage() {
-  const session = await auth();
-  if (!session) redirect("/login");
+  await requirePageCapability("arsip:read");
 
+  const settings = await getSystemSettings();
   const arsipList = await listArsipTerhapus();
 
   return (
@@ -52,10 +53,26 @@ export default async function ArsipTerhapusPage() {
             <p className="text-neutral-500 font-medium">Tidak ada arsip di tempat sampah.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <form action={restoreManyArsipAction}>
+            {settings.allowBulkRestore && (
+              <div className="px-4 py-3 border-b border-neutral-200 bg-neutral-50 flex justify-end">
+                <button
+                  type="submit"
+                  className="h-9 px-3 rounded-md border border-neutral-200 bg-white hover:bg-neutral-100 text-sm font-medium"
+                >
+                  Restore Terpilih
+                </button>
+              </div>
+            )}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50">
+                  {settings.allowBulkRestore && (
+                    <th className="px-3 py-3 text-center text-xs font-semibold text-neutral-600 whitespace-nowrap">
+                      Pilih
+                    </th>
+                  )}
                   <th className="px-6 py-3 text-left text-xs font-semibold text-neutral-600 whitespace-nowrap">
                     Nama Nasabah
                   </th>
@@ -79,6 +96,16 @@ export default async function ArsipTerhapusPage() {
                     key={arsip.id}
                     className="group border-b border-neutral-100 last:border-none hover:bg-primary-50 transition-colors"
                   >
+                    {settings.allowBulkRestore && (
+                      <td className="px-3 py-4 text-center">
+                        <input
+                          type="checkbox"
+                          name="selectedIds"
+                          value={arsip.id}
+                          className="h-4 w-4 rounded border-neutral-300 text-primary-500 focus:ring-primary-500"
+                        />
+                      </td>
+                    )}
                     <td className="px-6 py-4">
                       <span className="font-medium text-neutral-900">
                         {arsip.nama_nasabah}
@@ -103,8 +130,9 @@ export default async function ArsipTerhapusPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </form>
         )}
       </div>
     </div>

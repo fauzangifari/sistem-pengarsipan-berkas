@@ -2,19 +2,22 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
 import { updateArsip } from "@/lib/arsip/update-arsip";
 import { NoRekeningDuplicateError } from "@/lib/arsip/create-arsip";
 import { createArsipSchema } from "@/lib/validations/arsip";
 import type { ArsipFormState } from "@/components/arsip-form";
+import { requireActionCapability } from "@/lib/authz";
+import { writeAuditLog } from "@/lib/audit-log";
 
 export async function updateArsipAction(
   id: string,
   _prevState: ArsipFormState,
   formData: FormData,
 ): Promise<ArsipFormState> {
-  const session = await auth();
-  if (!session) return { errors: { _form: ["Sesi tidak valid, silakan login ulang"] } };
+  const session = await requireActionCapability("arsip:update").catch(() => null);
+  if (!session) {
+    return { errors: { _form: ["Anda tidak memiliki izin untuk mengubah arsip"] } };
+  }
 
   const raw = {
     nama_nasabah: formData.get("nama_nasabah"),
@@ -34,6 +37,13 @@ export async function updateArsipAction(
     if (result.count === 0) {
       return { errors: { _form: ["Data tidak ditemukan atau sudah dihapus"] } };
     }
+    await writeAuditLog({
+      actorUserId: session.user.id,
+      action: "arsip.update",
+      entityType: "arsip_lunas",
+      entityId: id,
+      metadata: { no_rekening: parsed.data.no_rekening },
+    });
   } catch (e) {
     if (e instanceof NoRekeningDuplicateError) {
       return { errors: { no_rekening: [e.message] } };

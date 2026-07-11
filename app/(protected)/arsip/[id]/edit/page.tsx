@@ -1,16 +1,15 @@
-import { auth } from "@/auth";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import ArsipForm from "@/components/arsip-form";
 import { updateArsipAction } from "./actions";
 import { getArsipById } from "@/lib/arsip/get-arsip-by-id";
 import { ArrowLeft } from "lucide-react";
+import { requirePageCapability } from "@/lib/authz";
 
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function EditArsipPage({ params }: PageProps) {
-  const session = await auth();
-  if (!session) redirect("/login");
+  await requirePageCapability("arsip:update");
 
   const { id } = await params;
   const arsip = await getArsipById(id);

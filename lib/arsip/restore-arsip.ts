@@ -6,3 +6,10 @@ export async function restoreArsip(id: string) {
     data: { is_deleted: false },
   });
 }
+
+export async function restoreManyArsip(ids: string[]) {
+  return prisma.arsipLunas.updateMany({
+    where: { id: { in: ids }, is_deleted: true },
+    data: { is_deleted: false },
+  });
+}

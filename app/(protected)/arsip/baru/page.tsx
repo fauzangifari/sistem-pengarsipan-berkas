@@ -1,13 +1,11 @@
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
+import { requirePageCapability } from "@/lib/authz";
 import Link from "next/link";
 import ArsipForm from "@/components/arsip-form";
 import { createArsipAction } from "./actions";
 import { ArrowLeft } from "lucide-react";
 
 export default async function TambahArsipPage() {
-  const session = await auth();
-  if (!session) redirect("/login");
+  await requirePageCapability("arsip:create");
 
   return (
     <div className="max-w-2xl mx-auto space-y-8">
