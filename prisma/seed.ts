@@ -2,29 +2,78 @@ import prisma from "../lib/prisma";
 import bcrypt from "bcryptjs";
 
 async function main() {
-  const password = process.env.SEED_ADMIN_PASSWORD;
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
 
-  if (!password || password.length < 6) {
+  if (!adminPassword || adminPassword.length < 6) {
     throw new Error(
       "SEED_ADMIN_PASSWORD must be set and at least 6 characters. " +
         "Example: SEED_ADMIN_PASSWORD=your_password npx prisma db seed",
     );
   }
 
-  const username = process.env.SEED_ADMIN_USERNAME ?? "admin";
-  const passwordHash = await bcrypt.hash(password, 10);
+  const adminUsername = process.env.SEED_ADMIN_USERNAME ?? "admin";
+  const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
 
   const admin = await prisma.adminUser.upsert({
-    where: { username },
-    update: { password_hash: passwordHash, is_active: true },
+    where: { username: adminUsername },
+    update: { password_hash: adminPasswordHash, is_active: true, role: "ADMIN" },
     create: {
-      username,
-      password_hash: passwordHash,
+      username: adminUsername,
+      password_hash: adminPasswordHash,
+      role: "ADMIN",
       is_active: true,
     },
   });
 
   console.log(`Admin user ready: ${admin.username}`);
+
+  const staffPassword = process.env.SEED_STAFF_PASSWORD;
+  if (staffPassword) {
+    if (staffPassword.length < 6) {
+      throw new Error("SEED_STAFF_PASSWORD must be at least 6 characters");
+    }
+    const staffUsername = process.env.SEED_STAFF_USERNAME ?? "staff";
+    const staffPasswordHash = await bcrypt.hash(staffPassword, 10);
+    const staff = await prisma.adminUser.upsert({
+      where: { username: staffUsername },
+      update: { password_hash: staffPasswordHash, is_active: true, role: "STAFF" },
+      create: {
+        username: staffUsername,
+        password_hash: staffPasswordHash,
+        role: "STAFF",
+        is_active: true,
+      },
+    });
+    console.log(`Staff user ready: ${staff.username}`);
+  }
+
+  await prisma.systemSetting.upsert({
+    where: { key: "default_per_page" },
+    update: { value: "10", updated_by_user_id: admin.id },
+    create: {
+      key: "default_per_page",
+      value: "10",
+      updated_by_user_id: admin.id,
+    },
+  });
+  await prisma.systemSetting.upsert({
+    where: { key: "export_enabled" },
+    update: { value: "true", updated_by_user_id: admin.id },
+    create: {
+      key: "export_enabled",
+      value: "true",
+      updated_by_user_id: admin.id,
+    },
+  });
+  await prisma.systemSetting.upsert({
+    where: { key: "allow_bulk_restore" },
+    update: { value: "true", updated_by_user_id: admin.id },
+    create: {
+      key: "allow_bulk_restore",
+      value: "true",
+      updated_by_user_id: admin.id,
+    },
+  });
 
   console.log("Generating dummy ArsipLunas data...");
 
@@ -43,8 +92,8 @@ async function main() {
 
   for (let i = 0; i < dummyNames.length; i++) {
     const nama = dummyNames[i];
-    // Generate a consistent dummy rekening number (e.g., 0123-01-000001-50-1)
-    const rekening = `0123-01-${String(i + 1).padStart(6, '0')}-50-1`;
+    // no_rekening must be numeric-only (see arsip_lunas_no_rekening_numeric_check)
+    const rekening = `012301${String(i + 1).padStart(6, "0")}501`;
     
     // Spread dates over the last 30 days
     const tgl = new Date();
@@ -55,28 +104,24 @@ async function main() {
     // Add some random descriptions to half of the records
     const keterangan = i % 2 === 0 ? `Berkas lunas diverifikasi pada ${tgl.toISOString().split('T')[0]}` : null;
 
-    try {
-      await prisma.arsipLunas.upsert({
-        where: { no_rekening: rekening },
-        update: {
-          nama_nasabah: nama,
-          tanggal_pelunasan: tgl,
-          kode_lokasi_berkas: lokasi,
-          keterangan: keterangan,
-          is_deleted: false, // Reset soft-delete if it existed
-        },
-        create: {
-          nama_nasabah: nama,
-          no_rekening: rekening,
-          tanggal_pelunasan: tgl,
-          kode_lokasi_berkas: lokasi,
-          keterangan: keterangan,
-        }
-      });
-      createdCount++;
-    } catch (e) {
-      console.warn(`Failed to seed record for ${rekening}:`, e);
-    }
+    await prisma.arsipLunas.upsert({
+      where: { no_rekening: rekening },
+      update: {
+        nama_nasabah: nama,
+        tanggal_pelunasan: tgl,
+        kode_lokasi_berkas: lokasi,
+        keterangan: keterangan,
+        is_deleted: false, // Reset soft-delete if it existed
+      },
+      create: {
+        nama_nasabah: nama,
+        no_rekening: rekening,
+        tanggal_pelunasan: tgl,
+        kode_lokasi_berkas: lokasi,
+        keterangan: keterangan,
+      }
+    });
+    createdCount++;
   }
 
   console.log(`Successfully generated ${createdCount} dummy ArsipLunas records.`);

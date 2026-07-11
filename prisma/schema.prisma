@@ -12,16 +12,21 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  ADMIN
+  STAFF
+}
+
 model ArsipLunas {
-  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nama_nasabah        String   @db.VarChar(150)
-  no_rekening         String   @unique @db.VarChar(30)
-  tanggal_pelunasan   DateTime @db.Date
-  kode_lokasi_berkas  String   @db.VarChar(100)
-  keterangan          String?  @db.Text
-  is_deleted          Boolean  @default(false)
-  created_at          DateTime @default(now()) @db.Timestamptz
-  updated_at          DateTime @updatedAt @db.Timestamptz
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nama_nasabah       String   @db.VarChar(150)
+  no_rekening        String   @unique @db.VarChar(30)
+  tanggal_pelunasan  DateTime @db.Date
+  kode_lokasi_berkas String   @db.VarChar(100)
+  keterangan         String?  @db.Text
+  is_deleted         Boolean  @default(false)
+  created_at         DateTime @default(now()) @db.Timestamptz
+  updated_at         DateTime @updatedAt @db.Timestamptz
 
   @@index([nama_nasabah])
   @@index([tanggal_pelunasan])
@@ -29,12 +34,42 @@ model ArsipLunas {
 }
 
 model AdminUser {
-  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  username      String   @unique @db.VarChar(50)
-  password_hash String   @db.Text
-  is_active     Boolean  @default(true)
-  created_at    DateTime @default(now()) @db.Timestamptz
-  updated_at    DateTime @updatedAt @db.Timestamptz
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username         String          @unique @db.VarChar(50)
+  password_hash    String          @db.Text
+  role             UserRole        @default(ADMIN)
+  is_active        Boolean         @default(true)
+  created_at       DateTime        @default(now()) @db.Timestamptz
+  updated_at       DateTime        @updatedAt @db.Timestamptz
+  audit_logs       AuditLog[]
+  settings_updates SystemSetting[]
 
   @@map("admin_users")
+}
+
+model AuditLog {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_user_id String?    @db.Uuid
+  action        String     @db.VarChar(100)
+  entity_type   String     @db.VarChar(100)
+  entity_id     String?    @db.VarChar(100)
+  metadata      Json?
+  created_at    DateTime   @default(now()) @db.Timestamptz
+  actor         AdminUser? @relation(fields: [actor_user_id], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([entity_type])
+  @@index([created_at])
+  @@index([actor_user_id])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  key                String     @id @db.VarChar(100)
+  value              String     @db.Text
+  updated_by_user_id String?    @db.Uuid
+  updated_at         DateTime   @updatedAt @db.Timestamptz
+  updated_by         AdminUser? @relation(fields: [updated_by_user_id], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
 }
