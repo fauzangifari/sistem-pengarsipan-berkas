@@ -3,25 +3,34 @@
 import { signIn } from "@/auth";
 import { AuthError } from "next-auth";
 
+export type LoginState = {
+  error?: string;
+  success?: boolean;
+};
+
 export async function authenticate(
-  prevState: string | undefined,
+  prevState: LoginState | undefined,
   formData: FormData,
-) {
+): Promise<LoginState> {
   try {
-    // Gunakan signIn langsung dengan formData
-    // NextAuth v5 secara otomatis menangani redirect ke dashboard jika berhasil
-    await signIn("credentials", formData);
+    // redirect: false — kita kontrol navigasi dari sisi client
+    // agar URL bar terupdate dengan benar (menghindari bug soft-nav useActionState)
+    await signIn("credentials", {
+      username: formData.get("username"),
+      password: formData.get("password"),
+      redirect: false,
+    });
+    return { success: true };
   } catch (error) {
     if (error instanceof AuthError) {
       switch (error.type) {
         case "CredentialsSignin":
-          return "ID Pengguna atau Kata Sandi salah.";
+          return { error: "ID Pengguna atau Kata Sandi salah." };
         default:
-          return "Terjadi kesalahan sistem.";
+          return { error: "Terjadi kesalahan sistem." };
       }
     }
-    // SANGAT PENTING: Lemparkan kembali error jika itu adalah redirect dari Next.js
-    // Jika tidak dilempar, redirect tidak akan pernah terjadi
+    // Error lain (bukan AuthError, bukan redirect) — lempar kembali
     throw error;
   }
 }

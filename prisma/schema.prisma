@@ -28,8 +28,9 @@ model ArsipLunas {
   created_at         DateTime @default(now()) @db.Timestamptz
   updated_at         DateTime @updatedAt @db.Timestamptz
 
-  @@index([nama_nasabah])
-  @@index([tanggal_pelunasan])
+  @@index([is_deleted, tanggal_pelunasan])
+  @@index([is_deleted, nama_nasabah])
+  @@index([is_deleted, created_at])
   @@map("arsip_lunas")
 }
 

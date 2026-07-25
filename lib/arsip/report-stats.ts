@@ -85,21 +85,40 @@ export async function getMonthlyPelunasanStats(range: ReportRange) {
   // Batasi jumlah bucket agar aman untuk rentang sangat lebar.
   const bucketCount = Math.min(36, Math.max(1, monthsBetween(start, end)));
 
-  const rows = await prisma.arsipLunas.findMany({
-    where: buildWhere({ dari: start, sampai: end }),
-    select: { tanggal_pelunasan: true },
-  });
+  // Hitung exclusive end untuk filter SQL
+  const endExclusive = range.sampai
+    ? new Date(
+        range.sampai.getFullYear(),
+        range.sampai.getMonth(),
+        range.sampai.getDate() + 1,
+      )
+    : new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
+  // 1 query GROUP BY — jauh lebih efisien dari mengambil seluruh baris ke memory
+  const rows = await prisma.$queryRaw<
+    { year: number; month: number; count: bigint }[]
+  >`
+    SELECT
+      EXTRACT(YEAR FROM tanggal_pelunasan)::int  AS year,
+      EXTRACT(MONTH FROM tanggal_pelunasan)::int AS month,
+      COUNT(*)::bigint                           AS count
+    FROM arsip_lunas
+    WHERE is_deleted = false
+      AND tanggal_pelunasan >= ${start}
+      AND tanggal_pelunasan <  ${endExclusive}
+    GROUP BY year, month
+  `;
+
+  // Buat lookup map
   const counts = new Map<string, number>();
   for (const row of rows) {
-    const d = row.tanggal_pelunasan;
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    counts.set(`${row.year}-${row.month}`, Number(row.count));
   }
 
   return Array.from({ length: bucketCount }).map((_, i) => {
     const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    // EXTRACT(MONTH) PostgreSQL adalah 1-indexed
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
     return {
       name: `${d.toLocaleString("id-ID", { month: "short" })} ${d
         .getFullYear()

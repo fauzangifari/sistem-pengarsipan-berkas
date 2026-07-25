@@ -11,7 +11,7 @@ export default async function ProtectedLayout({
 
   async function signOutAction() {
     "use server";
-    await signOut();
+    await signOut({ redirectTo: "/login" });
   }
 
   return (

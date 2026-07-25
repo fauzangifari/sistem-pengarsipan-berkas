@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useTransition } from "react";
 import {
   Button,
   Avatar,
@@ -44,7 +44,23 @@ interface NavClientProps {
 export default function NavClient({ session, signOutAction }: NavClientProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [, startTransition] = useTransition();
   const pathname = usePathname();
+
+  const handleSignOut = () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    startTransition(async () => {
+      try {
+        await signOutAction();
+      } catch {
+        // NextAuth signOut melempar NEXT_REDIRECT — ini normal dan diharapkan.
+        // Jika ada error lain yang tidak terduga, reset state supaya user bisa coba lagi.
+        setIsLoggingOut(false);
+      }
+    });
+  };
 
   useEffect(() => {
     setIsOpen(false);
@@ -196,19 +212,27 @@ export default function NavClient({ session, signOutAction }: NavClientProps) {
           </div>
           {!isCollapsed ? (
             <Button
-              onPress={() => signOutAction()}
-              className="w-full bg-white border border-neutral-200 text-danger font-medium text-sm rounded-md h-9 flex items-center justify-center gap-2 hover:bg-danger/5 hover:border-danger/30 transition-all duration-150"
+              onPress={handleSignOut}
+              isDisabled={isLoggingOut}
+              className="w-full bg-white border border-neutral-200 text-danger font-medium text-sm rounded-md h-9 flex items-center justify-center gap-2 hover:bg-danger/5 hover:border-danger/30 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <LogOut size={15} />
-              Sign Out
+              <LogOut
+                size={15}
+                className={isLoggingOut ? "animate-spin" : ""}
+              />
+              {isLoggingOut ? "Keluar..." : "Sign Out"}
             </Button>
           ) : (
-            <Tooltip content="Sign Out" placement="right">
+            <Tooltip content={isLoggingOut ? "Keluar..." : "Sign Out"} placement="right">
               <button
-                onClick={() => signOutAction()}
-                className="w-full h-9 flex items-center justify-center rounded-md text-danger hover:bg-danger/10 transition-colors"
+                onClick={handleSignOut}
+                disabled={isLoggingOut}
+                className="w-full h-9 flex items-center justify-center rounded-md text-danger hover:bg-danger/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <LogOut size={18} />
+                <LogOut
+                  size={18}
+                  className={isLoggingOut ? "animate-spin" : ""}
+                />
               </button>
             </Tooltip>
           )}

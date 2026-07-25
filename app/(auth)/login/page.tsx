@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { authenticate } from "./actions";
+import type { LoginState } from "./actions";
 import {
   Input,
   Button,
@@ -13,11 +15,19 @@ import { motion } from "framer-motion";
 import { ShieldCheck, Lock } from "lucide-react";
 
 export default function LoginPage() {
-  const [errorMessage, dispatch, isPending] = useActionState(
+  const router = useRouter();
+  const [state, dispatch, isPending] = useActionState<LoginState | undefined, FormData>(
     authenticate,
     undefined,
   );
   const [isVisible, setIsVisible] = useState(false);
+
+  // Navigasi client-side saat login berhasil agar URL bar terupdate dengan benar
+  useEffect(() => {
+    if (state?.success) {
+      router.replace("/dashboard");
+    }
+  }, [state?.success, router]);
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-neutral-50 p-6 font-sans overflow-hidden">
@@ -86,25 +96,25 @@ export default function LoginPage() {
               />
             </TextField>
 
-            {errorMessage && (
+            {state?.error && (
               <motion.div 
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="rounded-xl bg-danger/5 p-4 border border-danger/20"
               >
                 <p className="text-[13px] font-medium text-danger flex items-center gap-2">
-                  <Lock size={14} /> {errorMessage}
+                  <Lock size={14} /> {state.error}
                 </p>
               </motion.div>
             )}
 
             <Button
               type="submit"
-              isDisabled={isPending}
+              isDisabled={isPending || state?.success}
               className="h-11 w-full bg-primary-500 text-white font-bold text-sm rounded-xl hover:bg-primary-600 shadow-lg shadow-primary-500/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2"
             >
-              {isPending && <Spinner size="sm" color="current" className="text-white" />}
-              Masuk ke Dashboard
+              {(isPending || state?.success) && <Spinner size="sm" color="current" className="text-white" />}
+              {state?.success ? "Mengarahkan..." : "Masuk ke Dashboard"}
             </Button>
           </form>
         </div>

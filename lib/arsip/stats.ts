@@ -31,34 +31,38 @@ export async function getArsipStats() {
 
 export async function getMonthlyArchiveStats() {
   const now = new Date();
-  const months = Array.from({ length: 6 }).map((_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+  // Ambil data 6 bulan terakhir (dari awal bulan ke-6 yang lalu)
+  const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+
+  // 1 query aggregate GROUP BY, jauh lebih efisien dari N query terpisah
+  const rows = await prisma.$queryRaw<
+    { year: number; month: number; count: bigint }[]
+  >`
+    SELECT
+      EXTRACT(YEAR FROM created_at)::int  AS year,
+      EXTRACT(MONTH FROM created_at)::int AS month,
+      COUNT(*)::bigint                    AS count
+    FROM arsip_lunas
+    WHERE is_deleted = false
+      AND created_at >= ${sixMonthsAgo}
+    GROUP BY year, month
+  `;
+
+  // Buat lookup map dari hasil query
+  const countMap = new Map<string, number>();
+  for (const row of rows) {
+    // EXTRACT(MONTH) PostgreSQL adalah 1-indexed
+    countMap.set(`${row.year}-${row.month}`, Number(row.count));
+  }
+
+  // Bangun array 6 bulan (oldest → newest) dengan fallback 0
+  return Array.from({ length: 6 }).map((_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
     return {
-      name: d.toLocaleString('id-ID', { month: 'short' }),
-      year: d.getFullYear(),
-      month: d.getMonth(),
-      start: d,
-      end: new Date(now.getFullYear(), now.getMonth() - i + 1, 1),
+      name: `${d.toLocaleString("id-ID", { month: "short" })} ${d.getFullYear().toString().slice(2)}`,
+      total: countMap.get(key) ?? 0,
     };
-  }).reverse();
-
-  const data = await Promise.all(
-    months.map(async (m) => {
-      const count = await prisma.arsipLunas.count({
-        where: {
-          is_deleted: false,
-          created_at: {
-            gte: m.start,
-            lt: m.end,
-          },
-        },
-      });
-      return {
-        name: `${m.name} ${m.year.toString().slice(2)}`,
-        total: count,
-      };
-    })
-  );
-
-  return data;
+  });
 }
+
